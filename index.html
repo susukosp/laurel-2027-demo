@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>桂冠 2027 Prompt 測試</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #f5f4f0;
+    --panel: #ffffff;
+    --ink: #1f2328;
+    --muted: #6b6f76;
+    --line: #e2e0da;
+    --accent: #1f6f5c;
+    --accent-ink: #ffffff;
+    --accent-soft: #e6f1ed;
+    --danger: #b42318;
+    --danger-soft: #fdecea;
+    --radius: 10px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.6 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  }
+  header {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  header h1 { margin: 0; font-size: 18px; }
+  header span { color: var(--muted); font-size: 13px; }
+  .api-setting { margin-left: auto; display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+  .api-setting input { width: 300px; padding: 5px 8px; font: 13px var(--mono); }
+  .api-setting button { padding: 5px 10px; font-size: 13px; }
+  @media (max-width: 900px) { header { flex-wrap: wrap; } .api-setting { margin-left: 0; width: 100%; } .api-setting input { flex: 1; width: auto; } }
+  main {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 20px 24px 48px;
+    display: grid;
+    grid-template-columns: minmax(320px, 420px) 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+  section + section { margin-top: 16px; }
+  h2 { margin: 0 0 12px; font-size: 15px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  select, input, textarea {
+    width: 100%;
+    font: inherit;
+    color: inherit;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+  }
+  textarea { resize: vertical; }
+  select:focus, input:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  button {
+    font: inherit;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    padding: 7px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+  .actions { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .chip {
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .chip.gray { background: #efeee9; color: var(--muted); }
+  pre.prompt {
+    margin: 0;
+    max-height: 320px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font: 13px/1.6 var(--mono);
+    background: #faf9f6;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  details summary { cursor: pointer; font-weight: 600; font-size: 15px; }
+  details[open] summary { margin-bottom: 4px; }
+  .hint { font-size: 12px; color: var(--muted); }
+  .flavor-note {
+    padding: 8px 10px;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .wish-label { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 8px; }
+  .wish-label label { margin: 0; }
+  .tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .tabs button { border: 0; border-radius: 0; padding: 6px 18px; }
+  .tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+  .pad-wrap { position: relative; }
+  canvas#pad {
+    display: block;
+    width: 100%;
+    height: 340px;
+    background: #fff;
+    border: 1px dashed #c9c6bd;
+    border-radius: 8px;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .pad-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #b9b6ad;
+    pointer-events: none;
+    font-size: 14px;
+  }
+  .pad-empty[hidden] { display: none; }
+  .toolbar { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  .toolbar input[type="range"] { width: 120px; padding: 0; }
+  .msg { margin-top: 10px; padding: 8px 12px; border-radius: 8px; font-size: 14px; display: none; }
+  .msg.show { display: block; }
+  .msg.error { background: var(--danger-soft); color: var(--danger); }
+  .msg.ok { background: var(--accent-soft); color: var(--accent); }
+  .result { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; }
+  .result:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+  .result-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .result-head strong { font-size: 14px; }
+  .result-body { display: grid; grid-template-columns: 160px 1fr; gap: 14px; margin-top: 8px; }
+  @media (max-width: 640px) { .result-body { grid-template-columns: 1fr; } }
+  .result-input {
+    font-size: 13px;
+    color: var(--muted);
+    background: #faf9f6;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 320px;
+    overflow: auto;
+  }
+  .result-input img { width: 100%; display: block; border-radius: 4px; background: #fff; }
+  .result-text { white-space: pre-wrap; word-break: break-word; font-size: 15px; }
+  .result-text.empty { color: var(--muted); font-style: italic; }
+  .copy-card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: #fffdf7;
+  }
+  .copy-card .label { font-size: 12px; color: var(--muted); }
+  .copy-card .headline { font-size: 22px; font-weight: 700; letter-spacing: .08em; margin: 2px 0 12px; }
+  .copy-card .blessing { font-size: 16px; line-height: 1.7; }
+  .copy-card .blessing .fixed { color: var(--accent); font-weight: 600; }
+  .raw-output { margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .raw-output summary { cursor: pointer; font-weight: 400; font-size: 13px; }
+  .raw-output pre { margin: 6px 0 0; white-space: pre-wrap; word-break: break-word; font: 12px/1.5 var(--mono); }
+  .warnings {
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--danger-soft);
+    color: var(--danger);
+    font-size: 13px;
+  }
+  .warnings ul { margin: 4px 0 0; padding-left: 18px; }
+  .result-image { margin-top: 10px; max-width: 100%; border-radius: 8px; border: 1px solid var(--line); }
+  .empty-state { color: var(--muted); font-size: 14px; }
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    display: inline-block;
+    animation: spin .8s linear infinite;
+    vertical-align: -2px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>桂冠 2027 Prompt 測試</h1>
+  <span>選擇 prompt 版本 → 手寫或輸入文字 → 產生</span>
+  <form class="api-setting" id="apiForm">
+    <label for="apiBase" style="margin:0">API</label>
+    <input id="apiBase" type="url" required spellcheck="false" placeholder="https://example.com/api">
+    <button type="submit">套用</button>
+  </form>
+</header>
+
+<main>
+  <!-- 左：prompt 版本 -->
+  <div>
+    <section>
+      <h2>Prompt 版本</h2>
+      <select id="versionSelect" aria-label="Prompt 版本"><option>載入中…</option></select>
+      <div class="meta" id="versionMeta"></div>
+      <label for="systemPromptView">System prompt</label>
+      <pre class="prompt" id="systemPromptView">—</pre>
+      <label for="schemaView">Response JSON Schema</label>
+      <pre class="prompt" id="schemaView">—</pre>
+      <div class="msg" id="versionMsg"></div>
+    </section>
+
+    <section>
+      <details id="createBox">
+        <summary>建立新版本</summary>
+        <p class="hint">版本建立後不能修改；同一個名稱會自動編下一個版本號，填新名稱則從 v1 開始。</p>
+        <form id="createForm" autocomplete="off">
+          <label for="fName">名稱</label>
+          <input id="fName" name="name" required maxlength="100" placeholder="例如：story">
+          <div class="row">
+            <div>
+              <label for="fProvider">Provider</label>
+              <select id="fProvider" name="provider">
+                <option value="gemini">gemini</option>
+                <option value="openai">openai</option>
+              </select>
+            </div>
+            <div>
+              <label for="fTemperature">Temperature</label>
+              <input id="fTemperature" name="temperature" type="number" min="0" max="2" step="0.05" value="0.7" required>
+            </div>
+          </div>
+          <label for="fModel">Model</label>
+          <input id="fModel" name="model" required maxlength="100" placeholder="gemini-2.5-flash / Azure deployment 名稱">
+          <label for="fSystemPrompt">System prompt</label>
+          <textarea id="fSystemPrompt" name="system_prompt" rows="12" required></textarea>
+          <label for="fSchema">Response JSON Schema（選填）</label>
+          <textarea id="fSchema" name="response_schema" rows="8" spellcheck="false" style="font:13px/1.5 var(--mono)" placeholder='{"type": "object", "properties": {...}, "required": [...]}'></textarea>
+          <p class="hint" style="margin:4px 0 0">設定後模型只會輸出符合 schema 的 JSON；留空則不限制輸出格式。</p>
+          <div class="actions">
+            <button type="submit" class="primary" id="createBtn">建立新版本</button>
+            <button type="button" id="fillBtn">帶入目前版本</button>
+          </div>
+          <div class="msg" id="createMsg"></div>
+        </form>
+      </details>
+    </section>
+  </div>
+
+  <!-- 右：輸入與輸出 -->
+  <div>
+    <section>
+      <h2>輸入</h2>
+      <div class="row">
+        <div>
+          <label for="fortune" style="margin-top:0">運勢</label>
+          <select id="fortune">
+            <option value="">請選擇運勢</option>
+            <option>財運</option>
+            <option>桃花</option>
+            <option>健康</option>
+            <option>平安</option>
+            <option>智慧</option>
+          </select>
+        </div>
+        <div>
+          <label style="margin-top:0">湯圓口味</label>
+          <div class="flavor-note">每次產生時隨機挑選（鮮肉／花生／芝麻）</div>
+        </div>
+      </div>
+
+      <div class="wish-label">
+        <label id="wishLabel">心願</label>
+        <div class="tabs" role="tablist" aria-labelledby="wishLabel">
+          <button type="button" role="tab" id="tabText" aria-selected="true" aria-controls="panelText">文字</button>
+          <button type="button" role="tab" id="tabDraw" aria-selected="false" aria-controls="panelDraw">手寫</button>
+        </div>
+      </div>
+
+      <div id="panelText" role="tabpanel">
+        <textarea id="inputText" rows="5" aria-labelledby="wishLabel" placeholder="輸入心願（⌘/Ctrl + Enter 送出）"></textarea>
+      </div>
+
+      <div id="panelDraw" role="tabpanel" hidden>
+        <div class="pad-wrap">
+          <canvas id="pad"></canvas>
+          <div class="pad-empty" id="padEmpty">在這裡手寫</div>
+        </div>
+        <div class="toolbar">
+          <label for="penSize" style="margin:0">筆粗</label>
+          <input type="range" id="penSize" min="2" max="16" value="5">
+          <button type="button" id="undoBtn">復原</button>
+          <button type="button" id="clearBtn">清除</button>
+          <span class="hint">手寫心願會以圖片送出，運勢與口味仍以文字一起送出</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="primary" id="generateBtn">產生</button>
+        <span class="hint" id="generateStatus"></span>
+      </div>
+      <div class="msg" id="generateMsg"></div>
+    </section>
+
+    <section>
+      <div class="result-head">
+        <h2 style="margin:0">輸出</h2>
+        <button type="button" id="clearHistoryBtn" hidden>清除紀錄</button>
+      </div>
+      <div id="results" style="margin-top:12px">
+        <p class="empty-state">還沒有結果。最新的結果會顯示在最上面，方便比較不同版本。</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  // 部署時改成實際的 API 位址（到 /api 為止）。
+  // 也可以用網址參數 ?api=https://xxx/api 或頁面右上角的設定覆蓋，設定會存在瀏覽器。
+  const DEFAULT_API_BASE = 'https://cmpnapi-go-testing.azurewebsites.net/api/';
+  const API_BASE_KEY = 'laurel2027.demo.apiBase';
+  const LAST_VERSION_KEY = 'laurel2027.demo.lastVersionId';
+
+  const $ = (id) => document.getElementById(id);
+
+  function normalizeBase(s) { return String(s || '').trim().replace(/\/+$/, ''); }
+
+  let apiBase = normalizeBase(
+    new URLSearchParams(location.search).get('api') ||
+    localStorage.getItem(API_BASE_KEY) ||
+    DEFAULT_API_BASE
+  );
+  let BASE = apiBase + '/Laurel2027/demo';
+  $('apiBase').value = apiBase;
+
+  $('apiForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    apiBase = normalizeBase($('apiBase').value);
+    $('apiBase').value = apiBase;
+    localStorage.setItem(API_BASE_KEY, apiBase);
+    BASE = apiBase + '/Laurel2027/demo';
+    current = null;
+    renderCurrent();
+    loadVersions();
+  });
+
+  // ---------- API ----------
+  async function api(path, options = {}) {
+    let res;
+    try {
+      res = await fetch(BASE + path, options);
+    } catch (e) {
+      throw new Error(`無法連線到 API（${apiBase}）：請確認右上角 API 位址是否正確、是否在公司網路。（${e.message}）`);
+    }
+    let body = null;
+    try { body = await res.json(); } catch (_) { /* 非 JSON 回應 */ }
+    if (!res.ok) {
+      if (res.status === 403) throw new Error('來源 IP 不允許，請確認是否在公司網路。');
+      if (res.status === 404 && !body) throw new Error('找不到 API，請確認 API 位址；production 環境沒有開放 demo API。');
+      throw new Error((body && body.msg) || `HTTP ${res.status}`);
+    }
+    return body ? body.data : null;
+  }
+
+  function showMsg(el, text, type = 'error') {
+    el.textContent = text;
+    el.className = 'msg show ' + type;
+  }
+  function hideMsg(el) { el.className = 'msg'; el.textContent = ''; }
+
+  function chip(text, gray) {
+    const span = document.createElement('span');
+    span.className = 'chip' + (gray ? ' gray' : '');
+    span.textContent = text;
+    return span;
+  }
+
+  function formatDate(s) {
+    if (!s) return '';
+    const d = new Date(s);
+    return isNaN(d) ? s : d.toLocaleString('zh-TW', { hour12: false });
+  }
+
+  // ---------- Prompt 版本 ----------
+  let versions = [];
+  let current = null; // 目前選擇版本的完整內容
+
+  async function loadVersions(selectId) {
+    const select = $('versionSelect');
+    hideMsg($('versionMsg'));
+    try {
+      versions = await api('/prompts') || [];
+    } catch (e) {
+      select.innerHTML = '<option>載入失敗</option>';
+      showMsg($('versionMsg'), e.message);
+      return;
+    }
+
+    select.innerHTML = '';
+    if (versions.length === 0) {
+      select.innerHTML = '<option value="">尚無版本，請先建立</option>';
+      current = null;
+      renderCurrent();
+      $('createBox').open = true;
+      return;
+    }
+
+    // API 依 name ASC, version DESC 排序，依 name 分組
+    const groups = new Map();
+    for (const v of versions) {
+      if (!groups.has(v.name)) groups.set(v.name, []);
+      groups.get(v.name).push(v);
+    }
+    for (const [name, list] of groups) {
+      const og = document.createElement('optgroup');
+      og.label = name;
+      for (const v of list) {
+        const opt = document.createElement('option');
+        opt.value = v.id;
+        opt.textContent = `${name} v${v.version} · ${v.model} · ${formatDate(v.created_at)}`;
+        og.appendChild(opt);
+      }
+      select.appendChild(og);
+    }
+
+    const wanted = String(selectId || localStorage.getItem(LAST_VERSION_KEY) || '');
+    const exists = versions.some(v => String(v.id) === wanted);
+    select.value = exists ? wanted : String(versions[0].id);
+    await selectVersion(select.value);
+  }
+
+  async function selectVersion(id) {
+    if (!id) return;
+    localStorage.setItem(LAST_VERSION_KEY, id);
+    hideMsg($('versionMsg'));
+    hideMsg($('createMsg'));
+    $('systemPromptView').textContent = '載入中…';
+    try {
+      current = await api('/prompts/' + encodeURIComponent(id));
+    } catch (e) {
+      current = null;
+      showMsg($('versionMsg'), e.message);
+    }
+    renderCurrent();
+    if (current && !formTouched) fillForm(current);
+  }
+
+  function renderCurrent() {
+    const meta = $('versionMeta');
+    meta.innerHTML = '';
+    if (!current) {
+      $('systemPromptView').textContent = '—';
+      $('schemaView').textContent = '—';
+      return;
+    }
+    meta.append(
+      chip(`${current.name} v${current.version}`),
+      chip(current.provider, true),
+      chip(current.model, true),
+      chip('temperature ' + current.temperature, true),
+    );
+    $('systemPromptView').textContent = current.system_prompt || '（空白）';
+    $('schemaView').textContent = current.response_schema || '（未設定，不限制輸出格式）';
+  }
+
+  $('versionSelect').addEventListener('change', (e) => selectVersion(e.target.value));
+
+  // ---------- 建立新版本 ----------
+  let formTouched = false;
+  const form = $('createForm');
+  form.addEventListener('input', () => { formTouched = true; });
+
+  function fillForm(v) {
+    form.name.value = v.name;
+    form.provider.value = v.provider;
+    form.model.value = v.model;
+    form.temperature.value = v.temperature;
+    form.system_prompt.value = v.system_prompt;
+    form.response_schema.value = v.response_schema || '';
+    formTouched = false;
+  }
+
+  $('fillBtn').addEventListener('click', () => {
+    if (!current) return;
+    if (formTouched && !confirm('會覆蓋表單中尚未建立的修改，確定嗎？')) return;
+    fillForm(current);
+    hideMsg($('createMsg'));
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('createBtn');
+    hideMsg($('createMsg'));
+    const payload = {
+      name: form.name.value.trim(),
+      provider: form.provider.value,
+      model: form.model.value.trim(),
+      temperature: Number(form.temperature.value),
+      system_prompt: form.system_prompt.value,
+      response_schema: form.response_schema.value.trim(),
+    };
+    let schemaKey = '';
+    if (payload.response_schema) {
+      try {
+        const parsed = JSON.parse(payload.response_schema);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('必須是 JSON object');
+        schemaKey = JSON.stringify(parsed);
+      } catch (err) {
+        showMsg($('createMsg'), 'Response JSON Schema 格式錯誤：' + err.message);
+        form.response_schema.focus();
+        return;
+      }
+    }
+    const currentSchemaKey = current && current.response_schema ? JSON.stringify(JSON.parse(current.response_schema)) : '';
+    if (current && payload.name === current.name && payload.provider === current.provider &&
+        payload.model === current.model && payload.temperature === Number(current.temperature) &&
+        payload.system_prompt === current.system_prompt && schemaKey === currentSchemaKey) {
+      showMsg($('createMsg'), '內容和目前版本完全相同，沒有建立新版本。');
+      return;
+    }
+
+    btn.disabled = true;
+    try {
+      const created = await api('/prompts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      formTouched = false;
+      await loadVersions(created.id);
+      showMsg($('createMsg'), `已建立 ${created.name} v${created.version}，並切換到此版本。`, 'ok');
+    } catch (err) {
+      showMsg($('createMsg'), err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // ---------- 輸入模式 ----------
+  let mode = 'text';
+  function setMode(next) {
+    mode = next;
+    $('tabText').setAttribute('aria-selected', String(next === 'text'));
+    $('tabDraw').setAttribute('aria-selected', String(next === 'draw'));
+    $('panelText').hidden = next !== 'text';
+    $('panelDraw').hidden = next !== 'draw';
+    if (next === 'draw') pad.resize();
+    hideMsg($('generateMsg'));
+  }
+  $('tabText').addEventListener('click', () => setMode('text'));
+  $('tabDraw').addEventListener('click', () => setMode('draw'));
+
+  // ---------- 手寫板 ----------
+  const pad = (() => {
+    const canvas = $('pad');
+    const ctx = canvas.getContext('2d');
+    const strokes = []; // [{ width, points: [[x, y], ...] }]，座標為 CSS px
+    let drawing = null;
+
+    function drawStroke(c, s) {
+      const pts = s.points;
+      c.lineWidth = s.width;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.strokeStyle = '#111';
+      c.fillStyle = '#111';
+      if (pts.length === 1) {
+        c.beginPath();
+        c.arc(pts[0][0], pts[0][1], s.width / 2, 0, Math.PI * 2);
+        c.fill();
+        return;
+      }
+      c.beginPath();
+      c.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length - 1; i++) {
+        const mx = (pts[i][0] + pts[i + 1][0]) / 2;
+        const my = (pts[i][1] + pts[i + 1][1]) / 2;
+        c.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+      }
+      const last = pts[pts.length - 1];
+      c.lineTo(last[0], last[1]);
+      c.stroke();
+    }
+
+    function redraw() {
+      const dpr = window.devicePixelRatio || 1;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const s of strokes) drawStroke(ctx, s);
+      if (drawing) drawStroke(ctx, drawing);
+      $('padEmpty').hidden = strokes.length > 0 || !!drawing;
+      $('undoBtn').disabled = strokes.length === 0;
+      $('clearBtn').disabled = strokes.length === 0;
+    }
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return; // 隱藏中
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      redraw();
+    }
+
+    function pos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return [e.clientX - rect.left, e.clientY - rect.top];
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      canvas.setPointerCapture(e.pointerId);
+      drawing = { width: Number($('penSize').value), points: [pos(e)] };
+      redraw();
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!drawing) return;
+      const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      for (const ev of events) drawing.points.push(pos(ev));
+      redraw();
+    });
+    const end = () => {
+      if (!drawing) return;
+      strokes.push(drawing);
+      drawing = null;
+      redraw();
+    };
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+
+    $('undoBtn').addEventListener('click', () => { strokes.pop(); redraw(); });
+    $('clearBtn').addEventListener('click', () => { strokes.length = 0; redraw(); });
+    window.addEventListener('resize', resize);
+
+    // 輸出白底 PNG，裁切到筆畫範圍並留白，避免送出大片空白
+    function toBlob() {
+      return new Promise((resolve) => {
+        if (strokes.length === 0) return resolve(null);
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (const s of strokes) {
+          for (const [x, y] of s.points) {
+            minX = Math.min(minX, x - s.width); minY = Math.min(minY, y - s.width);
+            maxX = Math.max(maxX, x + s.width); maxY = Math.max(maxY, y + s.width);
+          }
+        }
+        const margin = 24;
+        const rect = canvas.getBoundingClientRect();
+        minX = Math.max(0, minX - margin); minY = Math.max(0, minY - margin);
+        maxX = Math.min(rect.width, maxX + margin); maxY = Math.min(rect.height, maxY + margin);
+
+        const scale = 2;
+        const out = document.createElement('canvas');
+        out.width = Math.max(1, Math.round((maxX - minX) * scale));
+        out.height = Math.max(1, Math.round((maxY - minY) * scale));
+        const c = out.getContext('2d');
+        c.fillStyle = '#fff';
+        c.fillRect(0, 0, out.width, out.height);
+        c.setTransform(scale, 0, 0, scale, -minX * scale, -minY * scale);
+        for (const s of strokes) drawStroke(c, s);
+        out.toBlob(resolve, 'image/png');
+      });
+    }
+
+    return { resize, toBlob, isEmpty: () => strokes.length === 0 };
+  })();
+
+  // ---------- 產生 ----------
+  const results = [];
+  const EMPTY_RESULTS_TEXT = '還沒有結果。最新的結果會顯示在最上面，方便比較不同版本。';
+
+  const FLAVORS = ['鮮肉', '花生', '芝麻'];
+  const HANDWRITING_WISH = '（見附圖，請辨識圖中的手寫心願）';
+
+  function randomFlavor() {
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    return FLAVORS[buf[0] % FLAVORS.length];
+  }
+
+  // 組成 prompt 第 3 節定義的輸入格式
+  function composeInput(fortune, wish, flavor) {
+    return `fortune_type：${fortune}\nuser_wish：${wish}\nproduct_flavor：${flavor}`;
+  }
+
+  async function generate() {
+    const btn = $('generateBtn');
+    const msg = $('generateMsg');
+    hideMsg(msg);
+    if (!current) {
+      showMsg(msg, '請先選擇或建立一個 prompt 版本。');
+      return;
+    }
+
+    const fortune = $('fortune').value;
+    if (!fortune) { showMsg(msg, '請選擇運勢。'); $('fortune').focus(); return; }
+
+    let wish;
+    if (mode === 'text') {
+      wish = $('inputText').value.trim();
+      if (!wish) { showMsg(msg, '請輸入心願。'); return; }
+    } else {
+      if (pad.isEmpty()) { showMsg(msg, '請先手寫心願。'); return; }
+      wish = HANDWRITING_WISH;
+    }
+
+    const flavor = randomFlavor();
+    const text = composeInput(fortune, wish, flavor);
+    const input = { mode, fortune, flavor, text };
+
+    const fd = new FormData();
+    fd.append('prompt_id', current.id);
+    fd.append('text', text);
+    if (mode === 'draw') {
+      const blob = await pad.toBlob();
+      fd.append('image', blob, 'handwriting.png');
+      input.imageURL = URL.createObjectURL(blob);
+    }
+
+    btn.disabled = true;
+    const started = Date.now();
+    const status = $('generateStatus');
+    status.innerHTML = '<span class="spinner"></span> 產生中 0s';
+    const timer = setInterval(() => {
+      status.innerHTML = `<span class="spinner"></span> 產生中 ${Math.floor((Date.now() - started) / 1000)}s`;
+    }, 500);
+
+    try {
+      const data = await api('/generate', { method: 'POST', body: fd });
+      results.unshift({ input, data, at: new Date() });
+      renderResults();
+    } catch (e) {
+      showMsg(msg, e.message);
+      if (input.imageURL) URL.revokeObjectURL(input.imageURL);
+    } finally {
+      clearInterval(timer);
+      status.textContent = '';
+      btn.disabled = false;
+    }
+  }
+
+  $('generateBtn').addEventListener('click', generate);
+  $('inputText').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); generate(); }
+  });
+
+  // 解析模型輸出的 JSON object（容許外層 ```json），失敗回傳 null
+  function parseOutput(s) {
+    const body = String(s || '').trim().replace(/^```[a-zA-Z]*\s*([\s\S]*?)\s*```$/, '$1');
+    try {
+      const v = JSON.parse(body);
+      if (v && typeof v === 'object' && !Array.isArray(v)) return v;
+    } catch (_) { /* 非 JSON */ }
+    return null;
+  }
+
+  // 輸出為 JSON 時排版，方便閱讀；其他內容原樣顯示
+  function prettyJSON(s) {
+    const v = parseOutput(s);
+    return v ? JSON.stringify(v, null, 2) : s;
+  }
+
+  // 好手運指引第一行由前端依口味產生，不由 AI 生成
+  function blessingLine1(flavor) {
+    return `勇吃桂冠${flavor}湯圓，`;
+  }
+
+  // AI 輸出含 headline / blessing 時，組成完整文案
+  function composeCopy(output, flavor) {
+    const v = parseOutput(output);
+    if (!v || (typeof v.headline !== 'string' && typeof v.blessing !== 'string')) return null;
+    return { headline: v.headline || '', line1: blessingLine1(flavor), line2: v.blessing || '' };
+  }
+
+  function renderResults() {
+    const box = $('results');
+    box.innerHTML = '';
+    $('clearHistoryBtn').hidden = results.length === 0;
+    if (results.length === 0) {
+      box.appendChild(Object.assign(document.createElement('p'), {
+        className: 'empty-state', textContent: EMPTY_RESULTS_TEXT,
+      }));
+      return;
+    }
+
+    for (const r of results) {
+      const d = r.data;
+      const item = document.createElement('div');
+      item.className = 'result';
+
+      const head = document.createElement('div');
+      head.className = 'result-head';
+      const title = document.createElement('strong');
+      title.textContent = `${d.prompt.name} v${d.prompt.version}`;
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.textContent = '複製文字';
+      copyBtn.disabled = !d.text;
+      const copy = composeCopy(d.text, r.input.flavor);
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(copy ? `${copy.headline}\n${copy.line1}${copy.line2}` : d.text);
+          copyBtn.textContent = '已複製';
+          setTimeout(() => { copyBtn.textContent = '複製文字'; }, 1200);
+        } catch (_) { /* 無剪貼簿權限時忽略 */ }
+      });
+      head.append(title, copyBtn);
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.append(
+        chip(r.input.fortune),
+        chip(r.input.flavor + '湯圓'),
+        chip(d.prompt.model, true),
+        chip(`${(d.elapsed_ms / 1000).toFixed(1)}s`, true),
+        chip(`in ${d.input_tokens} / out ${d.output_tokens} tokens`, true),
+        chip(`NT$ ${Number(d.cost_twd).toFixed(4)}`, true),
+        chip(r.at.toLocaleTimeString('zh-TW', { hour12: false }), true),
+      );
+
+      const body = document.createElement('div');
+      body.className = 'result-body';
+
+      const inputBox = document.createElement('div');
+      inputBox.className = 'result-input';
+      inputBox.textContent = r.input.text;
+      if (r.input.imageURL) {
+        const img = document.createElement('img');
+        img.style.marginTop = '6px';
+        img.src = r.input.imageURL;
+        img.alt = '手寫輸入';
+        inputBox.appendChild(img);
+      }
+
+      const out = document.createElement('div');
+      if (copy) {
+        const card = document.createElement('div');
+        card.className = 'copy-card';
+        const hl = document.createElement('div');
+        hl.className = 'label';
+        hl.textContent = '手鍊大標';
+        const headline = document.createElement('div');
+        headline.className = 'headline';
+        headline.textContent = copy.headline || '（無）';
+        const bl = document.createElement('div');
+        bl.className = 'label';
+        bl.textContent = '好手運指引';
+        const blessing = document.createElement('div');
+        blessing.className = 'blessing';
+        const fixed = document.createElement('span');
+        fixed.className = 'fixed';
+        fixed.title = '第一行由前端依口味產生';
+        fixed.textContent = copy.line1;
+        blessing.append(fixed, document.createElement('br'), document.createTextNode(copy.line2 || '（無）'));
+        card.append(hl, headline, bl, blessing);
+
+        const raw = document.createElement('details');
+        raw.className = 'raw-output';
+        const sum = document.createElement('summary');
+        sum.textContent = 'AI 原始輸出';
+        const pre = document.createElement('pre');
+        pre.textContent = prettyJSON(d.text);
+        raw.append(sum, pre);
+        out.append(card, raw);
+      } else {
+        const text = document.createElement('div');
+        text.className = 'result-text' + (d.text ? '' : ' empty');
+        text.textContent = d.text ? prettyJSON(d.text) : '（沒有文字輸出）';
+        out.appendChild(text);
+      }
+      if (d.warnings && d.warnings.length) {
+        const w = document.createElement('div');
+        w.className = 'warnings';
+        w.textContent = '未通過檢查：';
+        const ul = document.createElement('ul');
+        for (const msg of d.warnings) {
+          const li = document.createElement('li');
+          li.textContent = msg;
+          ul.appendChild(li);
+        }
+        w.appendChild(ul);
+        out.appendChild(w);
+      }
+      if (d.image_base64) {
+        const img = document.createElement('img');
+        img.className = 'result-image';
+        img.src = `data:${d.image_mime_type || 'image/png'};base64,${d.image_base64}`;
+        img.alt = '模型輸出圖片';
+        out.appendChild(img);
+      }
+
+      body.append(inputBox, out);
+      item.append(head, meta, body);
+      box.appendChild(item);
+    }
+  }
+
+  $('clearHistoryBtn').addEventListener('click', () => {
+    for (const r of results) if (r.input.imageURL) URL.revokeObjectURL(r.input.imageURL);
+    results.length = 0;
+    renderResults();
+  });
+
+  loadVersions();
+})();
+</script>
+</body>
+</html>
