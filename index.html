@@ -50,7 +50,12 @@
     gap: 20px;
     align-items: start;
   }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+    /* 手機：測試區塊在前，prompt 調整在後 */
+    .col-test { order: 1; }
+    .col-prompt { order: 2; }
+  }
   section {
     background: var(--panel);
     border: 1px solid var(--line);
@@ -222,7 +227,7 @@
 
 <main>
   <!-- 左：prompt 版本 -->
-  <div>
+  <div class="col-prompt">
     <section>
       <h2>Prompt 版本</h2>
       <select id="versionSelect" aria-label="Prompt 版本"><option>載入中…</option></select>
@@ -272,7 +277,7 @@
   </div>
 
   <!-- 右：輸入與輸出 -->
-  <div>
+  <div class="col-test">
     <section>
       <h2>輸入</h2>
       <div class="row">
