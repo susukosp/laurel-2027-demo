@@ -293,8 +293,8 @@
           </select>
         </div>
         <div>
-          <label style="margin-top:0">湯圓口味</label>
-          <div class="flavor-note">每次產生時隨機挑選（鮮肉／花生／芝麻）</div>
+          <label style="margin-top:0">湯圓口味、文案調性</label>
+          <div class="flavor-note">每次產生時隨機挑選</div>
         </div>
       </div>
 
@@ -741,6 +741,7 @@
 
     const fd = new FormData();
     fd.append('prompt_id', current.id);
+    fd.append('fortune', fortune);
     fd.append('text', text);
     if (mode === 'draw') {
       const blob = await pad.toBlob();
@@ -842,6 +843,8 @@
       meta.append(
         chip(r.input.fortune),
         chip(r.input.flavor + '湯圓'),
+        ...(d.tone ? [chip(d.tone)] : []),
+        ...(d.adjusted_fields && d.adjusted_fields.length ? [chip('已調整字數：' + d.adjusted_fields.join('、'))] : []),
         chip(d.prompt.model, true),
         chip(`${(d.elapsed_ms / 1000).toFixed(1)}s`, true),
         chip(`in ${d.input_tokens} / out ${d.output_tokens} tokens`, true),
@@ -911,6 +914,28 @@
         }
         w.appendChild(ul);
         out.appendChild(w);
+      }
+      if (d.original_text) {
+        // 字數超出範圍時，後端會再呼叫一次 AI 調整字數，這是調整前的輸出
+        const orig = document.createElement('details');
+        orig.className = 'raw-output';
+        const sum = document.createElement('summary');
+        sum.textContent = '調整字數前的輸出';
+        const pre = document.createElement('pre');
+        pre.textContent = prettyJSON(d.original_text);
+        orig.append(sum, pre);
+        out.appendChild(orig);
+      }
+      if (d.system_prompt) {
+        // 注入運勢與文案調性後，實際送給 AI 的 system prompt
+        const sp = document.createElement('details');
+        sp.className = 'raw-output';
+        const sum = document.createElement('summary');
+        sum.textContent = '實際送出的 System prompt';
+        const pre = document.createElement('pre');
+        pre.textContent = d.system_prompt;
+        sp.append(sum, pre);
+        out.appendChild(sp);
       }
       if (d.image_base64) {
         const img = document.createElement('img');
